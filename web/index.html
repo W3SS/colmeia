@@ -176,45 +176,37 @@ header{
 
 .app{position:relative;z-index:1;display:grid;height:calc(100vh - 56px);
   grid-template-columns:1fr;grid-template-areas:"main";padding-left:74px}
-/* nav = trilho escuro SEMPRE visível (menu fechado mostra só ícones) + painel
-   que expande a partir do próprio trilho (sem barra nova) ao clicar */
-nav{position:fixed;top:66px;left:10px;bottom:10px;z-index:25;display:flex;gap:8px;align-items:stretch;
-  width:62px;overflow:hidden;transition:opacity var(--micro) var(--ease)}
-nav.open{width:auto;overflow:visible}
-nav .rail{width:54px;flex:none;padding:10px 0;display:flex;flex-direction:column;
-  align-items:center;gap:4px;background:#13151c;border-radius:16px;
-  box-shadow:0 12px 34px var(--flot)}
-nav .rail .r-logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;margin-bottom:6px;
+/* nav = barra única: fechada mostra só ícones; ao clicar no hambúrguer a
+   PRÓPRIA barra expande e os ícones viram itens navegáveis com texto
+   (sem painel separado, sem botão de fechar, sem scrollbar) */
+nav{position:fixed;top:66px;left:10px;bottom:10px;z-index:25;width:62px;overflow:hidden;
+  transition:width calc(300ms*var(--motion)) cubic-bezier(.3,.9,.32,1.06),opacity var(--micro) var(--ease)}
+nav.open{width:min(248px,64vw)}
+nav .rail{display:flex;flex-direction:column;align-items:stretch;gap:2px;
+  width:100%;height:100%;padding:10px 8px;overflow-y:auto;scrollbar-width:none;
+  background:#13151c;border-radius:16px;box-shadow:0 12px 34px var(--flot)}
+nav .rail::-webkit-scrollbar{display:none}
+nav .rail .r-logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;margin:0 auto 6px;
   color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 nav .rail .r-logo svg{width:18px;height:18px}
-nav .rail button{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#8b90a2;
+nav .rail button.nav-item{
+  width:100%;display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:11px;
+  color:#8b90a2;font-weight:600;font-size:.88rem;margin-bottom:2px;text-align:left;white-space:nowrap;
   transition:color var(--micro),background var(--micro),transform var(--micro) var(--ease)}
-nav .rail button:hover{color:#fff;background:rgba(255,255,255,.09);transform:translateY(-1px)}
-nav .rail button.on{color:#fff;background:color-mix(in srgb,var(--ac) 30%,transparent);
+nav .rail button.nav-item:hover{color:#fff;background:rgba(255,255,255,.09)}
+nav .rail button.nav-item svg{width:17px;height:17px;flex:none}
+nav .rail button.nav-item .nl{display:none;flex:1;overflow:hidden;text-overflow:ellipsis}
+nav.open .rail button.nav-item .nl{display:block}
+nav:not(.open) .rail button.nav-item{justify-content:center;padding:8px}
+nav .rail button.nav-item.on{color:#fff;background:color-mix(in srgb,var(--ac) 30%,transparent);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 55%,transparent),0 0 16px color-mix(in srgb,var(--ac) 32%,transparent)}
-nav .rail button svg{width:18px;height:18px}
-nav .npanel{width:min(232px,62vw);padding:12px;display:flex;flex-direction:column;
-  gap:2px;overflow-y:auto;scrollbar-width:none;background:color-mix(in srgb,var(--sf) 96%,transparent);
-  border:var(--border-w) solid var(--bd);border-radius:18px;backdrop-filter:blur(12px);
-  box-shadow:var(--shadow-card),18px 0 44px var(--flot);
-  transform:translateX(calc(-100% - 62px));pointer-events:none;
-  transition:transform calc(300ms*var(--motion)) cubic-bezier(.3,.9,.32,1.06)}
-nav .npanel::-webkit-scrollbar{display:none}
-nav.open .npanel{transform:none;pointer-events:auto}
-nav .nav-item{
-  width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;
-  color:var(--mu);font-weight:600;font-size:.88rem;margin-bottom:2px;text-align:left;
-  border-left:3px solid transparent;transition:all var(--micro) var(--ease);
-}
-nav .nav-item svg{width:17px;height:17px;flex:none}
-nav .nav-item:hover{color:var(--tx);background:var(--ov)}
-nav .nav-item.on{color:var(--tx);background:color-mix(in srgb,var(--ac) 12%,var(--ov));border-left-color:var(--ac)}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:4px}
-nav .nav-item .nl{flex:1}
-nav .nav-item .cnt{font:600 .7rem ui-monospace,monospace;color:var(--mu)}
-nav .nav-item .badge{font:700 .68rem ui-monospace,monospace;background:var(--da);color:#fff;border-radius:99px;padding:1px 7px}
-nav .nav-sec{font:700 .66rem/1 ui-monospace,monospace;letter-spacing:.12em;color:var(--mu);
-  text-transform:uppercase;margin:14px 12px 6px}
+nav .rail button.nav-item .cnt{font:600 .7rem ui-monospace,monospace;color:var(--mu);margin-left:auto}
+nav .rail button.nav-item .badge{font:700 .68rem ui-monospace,monospace;background:var(--da);color:#fff;border-radius:99px;padding:1px 7px;margin-left:auto}
+nav .rail button.nav-item .nl + .cnt,nav .rail button.nav-item .nl + .badge{margin-left:0}
+nav .rail .nav-sec{display:none;font:700 .66rem/1 ui-monospace,monospace;letter-spacing:.12em;color:var(--mu);
+  text-transform:uppercase;margin:12px 12px 4px}
+nav.open .rail .nav-sec{display:block}
 main{grid-area:main;overflow-y:auto;padding:calc(16px*var(--density));scroll-behavior:smooth}
 /* estúdio = painel fixo no canto superior direito (oposto ao hambúrguer), fechado por padrão */
 .studio{position:fixed;top:56px;right:0;bottom:0;width:min(336px,94vw);z-index:24;overflow-y:auto;
@@ -612,9 +604,9 @@ nav .nav-item{transition:all var(--micro) cubic-bezier(.34,1.4,.5,1)}
 }
 @media (max-width:900px){
   main{padding-bottom:16px}
-  nav{left:6px;top:60px;bottom:6px;gap:6px}
+  nav{left:6px;top:60px;bottom:6px}
   .app{padding-left:66px}
-  nav .npanel{width:min(205px,56vw)}
+  nav.open{width:min(225px,72vw)}
   .theme-dots{display:none}
   .searchbtn{max-width:none}
   .searchbtn kbd{display:none}
@@ -938,16 +930,12 @@ function renderNav(){
     const badge=id==="security"?state.findings.filter(f=>f.sev==="critical").length:
                 id==="merge"?state.conflicts.filter(c=>!c.auto).length:0;
     const cnt=id==="repos"?state.repos.length:0;
-    return `<button class="nav-item ${state.screen===id?"on":""}" data-act="nav" data-screen="${id}" ${state.screen===id?'aria-current="page"':""}>
+    return `<button class="nav-item ${state.screen===id?"on":""}" data-act="nav" data-screen="${id}" aria-label="${label}" title="${label}" ${state.screen===id?'aria-current="page"':""}>
       ${icon(ic)}<span class="nl">${label}</span>${cnt?`<span class="cnt">${cnt}</span>`:""}${badge?`<span class="badge">${badge}</span>`:""}</button>`;
   };
-  const railBtn=([id,label,ic])=>`<button class="${state.screen===id?"on":""}" data-act="nav" data-screen="${id}" aria-label="${label}" title="${label}">${icon(ic)}</button>`;
   $("#nav").innerHTML=`
   <div class="rail">
     <div class="r-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l8 4.6v9.2L12 22l-8-6.2V6.6L12 2z"/><path d="M12 8l3.4 2v4L12 16l-3.4-2v-4L12 8z"/></svg></div>
-    ${NAV.map(railBtn).join("")}
-  </div>
-  <div class="npanel">
     <div class="nav-sec">Frota</div>
     ${NAV.map(item).join("")}
     <div class="nav-sec">Sistema</div>

@@ -44,8 +44,8 @@ for (const t of ["escuro", "claro", "sepia", "neumorph"]) check(`tema base ${t}`
 // 6. Hambúrguer responsivo
 check("botão hambúrguer", html.includes('id="burger"'));
 check("abre/fecha menu", html.includes("function toggleNav") && html.includes("function closeNav"));
-check("trilho escuro sempre visível + painel que expande", html.includes('class="rail"') && html.includes('class="npanel"') && html.includes('nav.open .npanel{transform:none;pointer-events:auto}'));
-check("painel escondido não intercepta cliques no trilho", html.includes('nav .npanel{') && html.includes('pointer-events:none'));
+check("barra única: fechada só ícones, expandida mostra texto", html.includes('class="rail"') && html.includes('nav.open .rail button.nav-item .nl{display:block}') && html.includes('nav:not(.open) .rail button.nav-item{justify-content:center;padding:8px}'));
+check("barra sem scrollbar e labels truncados", html.includes('nav .rail::-webkit-scrollbar{display:none}') && html.includes('scrollbar-width:none'));
 check("nav e estúdio fora do .app (scrim não cobre cliques)", !/class="app"[^>]*>\s*<nav/.test(html));
 check("Estúdio fechado por padrão no canto superior direito", html.includes('body.studio-open .studio{transform:none}') && html.includes('top:56px;right:0'));
 check("toggle do Estúdio", html.includes("function toggleStudio") && html.includes("function closeStudio") && html.includes('data-act="toggle-studio"'));
