@@ -129,15 +129,24 @@ async function repoInfo(absDir, rel) {
    BFS com limite de profundidade 3 e de quantidade; não desce dentro de repo. */
 async function scanAll() {
   const repos = [];
+  const SCAN_CAP = 2000; // frota cresceu além do teto antigo de 400
   const pending = [[REPOS_ROOT, 0, ""]];
-  while (pending.length && repos.length < 400) {
+  while (pending.length && repos.length < SCAN_CAP) {
     const [dir, depth, relBase] = pending.shift();
     let entries;
     try { entries = await readdir(dir, { withFileTypes: true }); } catch { continue; }
     for (const e of entries) {
-      if (repos.length >= 400) break;
+      if (repos.length >= SCAN_CAP) break;
       if (SKIP.has(e.name) || e.name.startsWith(".")) continue;
-      if (!e.isDirectory()) continue;
+      // Mesma regra de listLevel: mounts que reportam DT_UNKNOWN quebram
+      // Dirent.isDirectory() (symlinks viram "arquivo" e são pulados).
+      // stat() segue o symlink e decide pelo destino — sem isso, worktrees
+      // symlinkados (ex.: projects/colmeia-app → ../colmeia) somem do scan.
+      let isDir = e.isDirectory();
+      if (!isDir) {
+        try { isDir = (await stat(join(dir, e.name))).isDirectory(); } catch { continue; }
+      }
+      if (!isDir) continue;
       const rel = relBase ? relBase + "/" + e.name : e.name;
       if (await isGitRepo(join(dir, e.name))) {
         repos.push({ path: rel, name: e.name, cluster: relBase ? relBase.split("/")[0] : "(raiz)" });

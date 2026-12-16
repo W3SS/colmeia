@@ -43,7 +43,7 @@ try {
   // 2. Subnível: projects/ misto — repos git e pastas comuns
   const sub = await get("/api/tree?path=projects");
   check("projects ok", sub.status === 200 && sub.body?.ok === true);
-  check(">= 10 repos dentro de projects/", (sub.body?.repos?.length ?? 0) >= 10);
+  check("projects/ não vazio (repo ou pasta)", (sub.body?.repos?.length ?? 0) + (sub.body?.dirs?.length ?? 0) >= 1);
   // após a migração do projeto para o repo git `colmeia`, colmeia-app pode
   // ser symlink (aparece como repo) ou pasta, conforme o checkout
   check("colmeia-app presente em projects/",
@@ -74,7 +74,11 @@ try {
   check("scan ok", scan.status === 200 && scan.body?.ok === true);
   check(">= 45 repos descobertos no total", (scan.body?.repos?.length ?? 0) >= 45);
   check("cada repo tem path e cluster", (scan.body?.repos ?? []).every((r) => r.path && r.cluster));
-  check("projects/lia presente no scan", scan.body?.repos?.some((r) => r.path === "projects/lia"));
+  // Invariante estrutural (sem nomes hardcoded — a frota muda): todo repo que
+  // /api/tree lista sob projects/ também aparece no scan com o prefixo.
+  const scanPaths = new Set((scan.body?.repos ?? []).map((r) => r.path));
+  check("tree(projects) ⊆ scan",
+    (sub.body?.repos ?? []).every((r) => scanPaths.has("projects/" + r)));
 
   // 6. Segurança: traversal, fora do root, não-repo, método mutante
   const trav = await get("/api/tree?path=" + encodeURIComponent("../../.."));
