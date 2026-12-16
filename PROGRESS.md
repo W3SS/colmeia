@@ -480,3 +480,42 @@ Providers e padrões de outros repositórios de automação de CI.
 ### Testes
 - Local: web 58/58, API 27/27, hooks 4/4, ghci 11/11, forge 4/4,
   repos_dir 4/4. CI: acompanhado em 3 rodadas até ficar verde nos 3 SOs.
+
+## 2026-12-16 — Retomada: análise de status + restauração do workspace
+
+### Contexto
+- O mount de repos foi reorganizado entre 23-11 e 16-12: a cópia local
+  `repos/colmeia` e a subárvore `projects/` (incl. `projects/lia`)
+  desapareceram; restou um esqueleto pré-git de 20-11 em `~/Projects/colmeia`
+  (não é o projeto atual) e um banco órfão em `~/.colmeia/colmeia.db*`.
+- Código-fonte intacto no GitHub o tempo todo (source of truth).
+- Workspace restaurado: clone fresco em
+  `/Users/w3ss/Ubuntu/home/Documents/repos/colmeia` + symlink
+  `projects/colmeia-app` recriado.
+
+### O que aconteceu desde 23-11
+- Loop de polimento (automação `automation_0862abff`): completou p05–p11
+  (KPI gradiente, drawer/modal fade+blur, chips, ⌘K, empty states, skeleton,
+  tema claro) e auto-desativou ao fim das 8h, como projetado. Fila: p12–p15
+  pendentes. Última run da automação: succeeded.
+- Nenhuma tag `v*` publicada → GitHub Release com binários ainda não gerada;
+  workflow de release ativo e verde (última run success em 23-11).
+
+### Bugs reais encontrados nesta retomada (todos corrigidos e testados)
+- `repos_dir_test`: panic ao ler HEAD de repo corrompido da frota real
+  (`docs/prompts/directional-prompting` tem `.git/` sem HEAD — dado, não
+  código). Teste agora pula corrompidos com aviso e exige ≥1 HEAD legível.
+- `scanAll` (dev-server) pulava symlinks — mesmo bug de `d_type` já corrigido
+  em `listLevel`, mas não portado para o scan. `projects/colmeia-app` sumia
+  do `/api/scan`.
+- Teto do scan (400) menor que a frota atual (355 repos só na raiz):
+  `projects/` nunca era alcançado. Teto elevado para 2000 (BFS ≤ 3, sem git,
+  segue contrato de leveza).
+- `api-test.mjs` acoplado a nomes da máquina (`projects/lia`, ≥10 repos em
+  `projects/`): substituído por invariantes estruturais dinâmicas
+  (`tree(projects) ⊆ scan`).
+
+### Validações ao final
+- Web smoke 100% OK · API 27/27 (100% OK) · `repos_dir_test` 4/4.
+- Commits: `fc9cec4` (test tolera repos corrompidos), `0639955` (scan
+  symlinks + teto 2000 + api-test estrutural).
