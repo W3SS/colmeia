@@ -100,11 +100,19 @@ fn test_reads_heads_and_branches_without_mutation() {
     assert!(!repos.is_empty(), "nenhum repositório descoberto");
     let backend = Git::default();
 
+    let mut lidos = 0usize;
     for repo in repos {
-        // HEAD via backend da Colmeia (read-only)
-        let head = backend.head(&repo).unwrap_or_else(|e| {
-            panic!("head falhou em {}: {e}", repo.display());
-        });
+        // HEAD via backend da Colmeia (read-only). Repositórios corrompidos
+        // da frota (ex.: `.git` sem HEAD, worktree com gitdir órfão) são
+        // pulados com aviso — o app em produção tolera via gitRO → "".
+        let head = match backend.head(&repo) {
+            Ok(h) => h,
+            Err(e) => {
+                eprintln!("pulando repo corrompido {}: {e}", repo.display());
+                continue;
+            }
+        };
+        lidos += 1;
         assert!(
             head.chars().all(|c| c.is_ascii_hexdigit()) && head.len() >= 7,
             "HEAD inválido em {}: {head}",
@@ -128,6 +136,7 @@ fn test_reads_heads_and_branches_without_mutation() {
         let _ = status; // informativo: repos reais podem ter sujeira; não falha
         println!("{} @ {} · {}", repo.display(), &head[..7.min(head.len())], subject);
     }
+    assert!(lidos > 0, "nenhum repositório da frota teve HEAD legível");
 }
 
 #[test]
