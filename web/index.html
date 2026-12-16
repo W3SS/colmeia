@@ -202,8 +202,12 @@ nav .rail button.nav-item.on{color:#fff;background:color-mix(in srgb,var(--ac) 3
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 55%,transparent),0 0 16px color-mix(in srgb,var(--ac) 32%,transparent)}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px;border-radius:4px}
 nav .rail button.nav-item .cnt{font:600 .7rem ui-monospace,monospace;color:var(--mu);margin-left:auto}
-nav .rail button.nav-item .badge{font:700 .68rem ui-monospace,monospace;background:var(--da);color:#fff;border-radius:99px;padding:1px 7px;margin-left:auto}
-nav .rail button.nav-item .nl + .cnt,nav .rail button.nav-item .nl + .badge{margin-left:0}
+nav:not(.open) .rail button.nav-item .cnt{display:none}
+/* badge estilo iOS/Android: bolinha no canto do ícone, não texto solto */
+nav .rail button.nav-item .icw{position:relative;display:grid;place-items:center;flex:none}
+nav .rail button.nav-item .bdg{position:absolute;top:-7px;right:-10px;min-width:16px;height:16px;
+  padding:0 4px;border-radius:99px;background:var(--da);color:#fff;font:700 .6rem/16px ui-monospace,monospace;
+  text-align:center;box-shadow:0 0 0 2px #13151c;pointer-events:none}
 nav .rail .nav-sec{display:none;font:700 .66rem/1 ui-monospace,monospace;letter-spacing:.12em;color:var(--mu);
   text-transform:uppercase;margin:12px 12px 4px}
 nav.open .rail .nav-sec{display:block}
@@ -931,7 +935,7 @@ function renderNav(){
                 id==="merge"?state.conflicts.filter(c=>!c.auto).length:0;
     const cnt=id==="repos"?state.repos.length:0;
     return `<button class="nav-item ${state.screen===id?"on":""}" data-act="nav" data-screen="${id}" aria-label="${label}" title="${label}" ${state.screen===id?'aria-current="page"':""}>
-      ${icon(ic)}<span class="nl">${label}</span>${cnt?`<span class="cnt">${cnt}</span>`:""}${badge?`<span class="badge">${badge}</span>`:""}</button>`;
+      <span class="icw">${icon(ic)}${badge?`<span class="bdg">${badge}</span>`:""}</span><span class="nl">${label}</span>${cnt?`<span class="cnt">${cnt}</span>`:""}</button>`;
   };
   $("#nav").innerHTML=`
   <div class="rail">
@@ -1722,7 +1726,11 @@ async function realScan(){
 }
 async function enrichRealRepos(){
   const screens=["overview","repos","explorar","graph","branches"];
-  for(let i=0;i<state.repos.length;i+=2){
+  // teto de enriquecimento por rodada: 48 repos cobrem as primeiras telas;
+  // o restante chega na revalidação de 6/6h — evita 1.000+ requisições
+  // (cada uma dispara 6 processos git no dev-server) drenando o mount.
+  const cap=Math.min(state.repos.length,48);
+  for(let i=0;i<cap;i+=2){
     const pair=state.repos.slice(i,i+2);
     const infos=await Promise.all(pair.map(r=>fsRepo(r.name)));
     infos.forEach((d,j)=>{if(d&&!d.error){const r=pair[j];
@@ -2429,12 +2437,23 @@ document.addEventListener("keydown",e=>{
 window.addEventListener("resize",()=>sizeCanvases());
 
 /* ═══════════════════════ TICK (SSE simulado) ═══════════════════════ */
+/* Cadência real de revalidação da frota: 4×/dia. Com frota real não se
+   fabrica atividade de sync a cada segundo — o marco só aparece a cada
+   6 h (e o scan em background segue o mesmo relógio). */
+const SYNC_EVERY=6*3600*1000;
 setInterval(()=>{
   state.rss=clamp(state.rss+Math.round(rnd(-14,16)),300,640);
-  state.jobs.forEach(j=>{j.p+=Math.round(rnd(1,7));if(j.p>=100){j.p=0;
-    state.events.unshift({t:now(),k:j.kind+".done",m:j.repo,c:j.c})}});
-  if(Math.random()<.4&&state.repos.length)state.events.unshift({t:now(),k:pick(["sync.ok","gate.pass","cve.match","fetch"]),
-    m:pick(state.repos).name+" · "+hash(String(now())).slice(0,7),c:pick(["var(--d5)","var(--d3)","var(--d6)","var(--d1)"])});
+  if(!state.realSource){
+    state.jobs.forEach(j=>{j.p+=Math.round(rnd(1,7));if(j.p>=100){j.p=0;
+      state.events.unshift({t:now(),k:j.kind+".done",m:j.repo,c:j.c})}});
+    if(Math.random()<.4&&state.repos.length)state.events.unshift({t:now(),k:pick(["sync.ok","gate.pass","cve.match","fetch"]),
+      m:pick(state.repos).name+" · "+hash(String(now())).slice(0,7),c:pick(["var(--d5)","var(--d3)","var(--d6)","var(--d1)"])});
+  }else{
+    const slot=Math.floor(Date.now()/SYNC_EVERY);
+    if(slot!==state.lastSyncSlot){state.lastSyncSlot=slot;
+      state.jobs.forEach(j=>j.p=100);
+      state.events.unshift({t:now(),k:"sync.ok",m:"Frota revalidada · cadência 4×/dia",c:"var(--ok)"})}
+  }
   state.events=state.events.slice(0,40);
   const pill=$("#govPill");pill.classList.toggle("warn",state.rss>600*.8);
   $("#govTxt").textContent=state.rss+"/600 MB";
@@ -2455,6 +2474,7 @@ renderThemeDots();
 renderStudio();
 render();
 realScan();
+setInterval(realScan,SYNC_EVERY);
 requestAnimationFrame(loop);
 </script>
 </body>

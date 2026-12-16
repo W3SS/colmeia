@@ -78,9 +78,13 @@ pub fn run(store: Arc<Store>, cfg: Config) -> anyhow::Result<()> {
 
 /// Mantém o dispatcher ativo para o binário `colmeiad`, com cron (F03) e
 /// hot-subset watcher (F04) em threads auxiliares.
+/// Cadência relaxada (decisão de economia): syncs remotos são agendados
+/// 4×/dia (policies do usuário); o poll local da fila acorda a cada 5 min
+/// e o hot-subset a cada 30 s — sem drenar quota de rede nem o mount em
+/// idle. Uso interativo continua imediato (ações disparam jobs na hora).
 pub fn run_daemon(store: Arc<Store>, cfg: Config) -> anyhow::Result<()> {
-    crate::cadence::run_daemon(store.clone(), Duration::from_secs(30));
-    crate::watch::run_daemon(store.clone(), cfg.hot_watch_count, Duration::from_secs(2));
+    crate::cadence::run_daemon(store.clone(), Duration::from_secs(300));
+    crate::watch::run_daemon(store.clone(), cfg.hot_watch_count, Duration::from_secs(30));
     loop {
         run(store.clone(), cfg.clone())?;
         std::thread::sleep(Duration::from_secs(1));
