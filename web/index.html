@@ -179,7 +179,7 @@ header{
 /* nav = trilho escuro SEMPRE visível (menu fechado mostra só ícones) + painel
    que expande a partir do próprio trilho (sem barra nova) ao clicar */
 nav{position:fixed;top:66px;left:10px;bottom:10px;z-index:25;display:flex;gap:8px;align-items:stretch;
-  width:62px;overflow:hidden}
+  width:62px;overflow:hidden;transition:opacity var(--micro) var(--ease)}
 nav.open{width:auto;overflow:visible}
 nav .rail{width:54px;flex:none;padding:10px 0;display:flex;flex-direction:column;
   align-items:center;gap:4px;background:#13151c;border-radius:16px;
@@ -194,11 +194,12 @@ nav .rail button.on{color:#fff;background:color-mix(in srgb,var(--ac) 30%,transp
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 55%,transparent),0 0 16px color-mix(in srgb,var(--ac) 32%,transparent)}
 nav .rail button svg{width:18px;height:18px}
 nav .npanel{width:min(232px,62vw);padding:12px;display:flex;flex-direction:column;
-  gap:2px;overflow-y:auto;background:color-mix(in srgb,var(--sf) 96%,transparent);
+  gap:2px;overflow-y:auto;scrollbar-width:none;background:color-mix(in srgb,var(--sf) 96%,transparent);
   border:var(--border-w) solid var(--bd);border-radius:18px;backdrop-filter:blur(12px);
   box-shadow:var(--shadow-card),18px 0 44px var(--flot);
   transform:translateX(calc(-100% - 62px));pointer-events:none;
   transition:transform calc(300ms*var(--motion)) cubic-bezier(.3,.9,.32,1.06)}
+nav .npanel::-webkit-scrollbar{display:none}
 nav.open .npanel{transform:none;pointer-events:auto}
 nav .nav-item{
   width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;
@@ -465,7 +466,6 @@ body{font-family:var(--font-body,system-ui,-apple-system,"Segoe UI",Roboto,sans-
 body.nav-open .burger .b-open{display:none}
 body.nav-open .burger .b-close{display:block}
 .hdr-right .btn.studio-btn{display:inline-flex}
-.nav-close{align-self:flex-end;margin-bottom:6px}
 body.nav-open{overflow:hidden}
 
 /* ═══════════════ ABAS DO DRAWER (detalhe de repo) ═══════════════ */
@@ -622,6 +622,9 @@ nav .nav-item{transition:all var(--micro) cubic-bezier(.34,1.4,.5,1)}
   .hdr-right .btn:not(.studio-btn){display:none}
   .page-head h1{font-size:1.15rem}
   .drawer{top:0;width:100vw}
+  /* drawer em 100vw fica sob a rail fixa (z-25 > z-20): ao abrir o drawer
+     em telas pequenas a rail some para não cobrir o conteúdo */
+  body.drawer-open nav{opacity:0;pointer-events:none}
   .kpis{grid-template-columns:1fr 1fr}
   .tgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
   .gfilters label{display:none}
@@ -945,7 +948,6 @@ function renderNav(){
     ${NAV.map(railBtn).join("")}
   </div>
   <div class="npanel">
-    <button class="nav-close btn sm ghost" data-act="toggle-nav" aria-label="Fechar menu">${icon("x",14)} Fechar</button>
     <div class="nav-sec">Frota</div>
     ${NAV.map(item).join("")}
     <div class="nav-sec">Sistema</div>
@@ -1925,8 +1927,8 @@ function toast(msg,undoFn){
 function doUndo(){const fn=state.undoStack.shift();if(fn){fn();toast("Ação desfeita.");render()}}
 function openModal(html){$("#modalBox").innerHTML=html;$("#modal").classList.add("open");const f=$("#modalBox input,#modalBox select,#modalBox button.primary");if(f)f.focus()}
 function closeModal(){$("#modal").classList.remove("open")}
-function openDrawer(html){$("#drawer").innerHTML=html;$("#drawer").classList.add("open");$("#scrim").classList.add("show")}
-function closeDrawer(){$("#drawer").classList.remove("open");$("#scrim").classList.remove("show")}
+function openDrawer(html){$("#drawer").innerHTML=html;$("#drawer").classList.add("open");$("#scrim").classList.add("show");document.body.classList.add("drawer-open")}
+function closeDrawer(){$("#drawer").classList.remove("open");$("#scrim").classList.remove("show");document.body.classList.remove("drawer-open")}
 function confirmCAS(title,oldSha,newSha,onOk){
   openModal(`<h2>${esc(title)}</h2>
     <p style="font-size:.84rem;color:var(--mu)">Escrita de ref atômica com compare-and-swap. Backup criado antes.</p>
